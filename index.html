@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="description" content="รายการที่ต้องทำ ใช้งานได้แม้ไม่มีอินเทอร์เน็ต">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>รายการที่ต้องทำ</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">✓</div>
+      <div><h1>รายการที่ต้องทำ</h1><p>จัดการทุกเรื่องให้ง่ายขึ้น</p></div>
+    </div>
+    <button id="installBtn" class="btn btn-install hidden" type="button">ติดตั้งแอป</button>
+  </header>
+
+  <main class="container">
+    <section class="summary" aria-label="สรุปรายการ">
+      <div class="summary-card"><span>ทั้งหมด</span><strong id="totalCount">0</strong></div>
+      <div class="summary-card"><span>ค้างอยู่</span><strong id="pendingCount">0</strong></div>
+      <div class="summary-card"><span>เสร็จแล้ว</span><strong id="doneCount">0</strong></div>
+    </section>
+
+    <section class="add-panel">
+      <div class="section-heading"><div><h2>เพิ่มรายการใหม่</h2><p>บันทึกสิ่งที่ต้องทำของคุณ</p></div></div>
+      <form id="taskForm" autocomplete="off">
+        <label class="sr-only" for="taskTitle">ชื่องาน</label>
+        <input id="taskTitle" name="title" type="text" maxlength="120" placeholder="วันนี้ต้องทำอะไร?" required>
+        <div class="form-row">
+          <label class="field"><span>หมวดหมู่</span>
+            <select id="taskCategory" name="category">
+              <option value="งาน">งาน</option><option value="ส่วนตัว">ส่วนตัว</option>
+              <option value="ซื้อของ">ซื้อของ</option><option value="อื่น ๆ">อื่น ๆ</option>
+            </select>
+          </label>
+          <label class="field"><span>ความสำคัญ</span>
+            <select id="taskPriority" name="priority">
+              <option value="normal">ปกติ</option><option value="high">สูง</option><option value="low">ต่ำ</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn btn-primary add-button" type="submit">＋ เพิ่มรายการ</button>
+      </form>
+    </section>
+
+    <section class="list-panel">
+      <div class="section-heading list-heading"><div><h2>รายการของฉัน</h2><p id="listSubtitle">ทุกงานของคุณในที่เดียว</p></div>
+        <button id="clearDoneBtn" class="text-button" type="button">ลบงานที่เสร็จแล้ว</button>
+      </div>
+      <label class="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="ค้นหารายการ..." aria-label="ค้นหารายการ"></label>
+      <div class="filters" role="group" aria-label="กรองรายการ">
+        <button class="filter active" data-filter="all" type="button">ทั้งหมด</button>
+        <button class="filter" data-filter="pending" type="button">ค้างอยู่</button>
+        <button class="filter" data-filter="done" type="button">เสร็จแล้ว</button>
+      </div>
+      <div id="taskList" class="task-list" aria-live="polite"></div>
+      <div id="emptyState" class="empty-state hidden"><div class="empty-icon">✓</div><strong>ยังไม่มีรายการ</strong><p>เพิ่มงานแรกของคุณได้จากช่องด้านบน</p></div>
+    </section>
+
+    <section class="backup-panel">
+      <div><h2>สำรองข้อมูล</h2><p>ส่งออกหรือกู้คืนรายการด้วยไฟล์ JSON</p></div>
+      <div class="backup-actions">
+        <button id="exportBtn" class="btn btn-secondary" type="button">↓ ส่งออก JSON</button>
+        <button id="importBtn" class="btn btn-secondary" type="button">↑ นำเข้า JSON</button>
+        <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+      </div>
+    </section>
+    <p class="storage-note">ข้อมูลจัดเก็บอยู่ในอุปกรณ์นี้โดยตรง ไม่ได้ส่งไปยังเซิร์ฟเวอร์</p>
+  </main>
+
+  <dialog id="editDialog" class="edit-dialog">
+    <form id="editForm" method="dialog">
+      <div class="dialog-heading"><h2>แก้ไขรายการ</h2><button class="icon-button" value="cancel" aria-label="ปิด" type="submit">×</button></div>
+      <input id="editTitle" type="text" maxlength="120" placeholder="ชื่องาน" required>
+      <div class="form-row">
+        <label class="field"><span>หมวดหมู่</span><select id="editCategory"><option>งาน</option><option>ส่วนตัว</option><option>ซื้อของ</option><option>อื่น ๆ</option></select></label>
+        <label class="field"><span>ความสำคัญ</span><select id="editPriority"><option value="normal">ปกติ</option><option value="high">สูง</option><option value="low">ต่ำ</option></select></label>
+      </div>
+      <div class="dialog-actions"><button class="btn btn-secondary" value="cancel" type="submit">ยกเลิก</button><button id="saveEditBtn" class="btn btn-primary" value="default" type="submit">บันทึก</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <footer>รายการที่ต้องทำ · ใช้งานได้แม้ออฟไลน์</footer>
+  <script src="./app.js" defer></script>
+</body>
+</html>
