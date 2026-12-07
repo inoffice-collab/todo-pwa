@@ -1,1 +1,201 @@
-(()=>{'use strict';const DB='todo-pwa-db',STORE='tasks',$=id=>document.getElementById(id);let db,tasks=[],currentFilter='all',currentCategory='all',editingId=null,viewDate=new Date(),selectedDate=localDate(new Date()),toastTimer;function localDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}function today(){return localDate(new Date())}function nowTime(){const d=new Date();return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}function notify(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}function clock(){const d=new Date();$('liveDate').textContent=new Intl.DateTimeFormat('th-TH',{dateStyle:'full'}).format(d);$('liveTime').textContent=new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(d);try{$('timezoneLabel').textContent=`เขตเวลา ${Intl.DateTimeFormat().resolvedOptions().timeZone||'ตามอุปกรณ์'}`}catch{}}function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction(STORE,mode),s=t.objectStore(STORE);let r;try{r=fn(s)}catch(e){rej(e);return}t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}async function load(){tasks=await tx('readonly',s=>s.getAll());tasks.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||'')||b.createdAt-a.createdAt);render();renderCalendar()}async function save(t){await tx('readwrite',s=>s.put(t));await load()}async function del(id){await tx('readwrite',s=>s.delete(id));await load()}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function pri(p){return p==='high'?'ความสำคัญสูง':p==='low'?'ความสำคัญต่ำ':'ปกติ'}function catClass(c){return c==='งาน'?'work':c==='ส่วนตัว'?'personal':'other'}function taskMarkup(t){return `<article class="task-item ${t.completed?'completed':''}"><input class="task-check" type="checkbox" data-action="toggle" data-id="${esc(t.id)}" ${t.completed?'checked':''} aria-label="เสร็จแล้ว"><div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="task-meta"><span class="tag ${catClass(t.category)}">${esc(t.category||'อื่น ๆ')}</span><span class="tag priority-${t.priority}">${pri(t.priority)}</span>${t.date?`<span class="tag">${new Date(t.date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})}${t.time?' · '+esc(t.time):''}</span>`:''}</div></div><div class="task-actions"><button class="icon-button" data-action="edit" data-id="${esc(t.id)}" aria-label="แก้ไข">✎</button><button class="icon-button" data-action="delete" data-id="${esc(t.id)}" aria-label="ลบ">×</button></div></article>`}function render(){let done=tasks.filter(t=>t.completed).length;$('totalCount').textContent=tasks.length;$('pendingCount').textContent=tasks.length-done;$('doneCount').textContent=done;let q=$('searchInput').value.trim().toLowerCase();let visible=tasks.filter(t=>(currentFilter==='all'||(currentFilter==='done'?t.completed:!t.completed))&&(currentCategory==='all'||(t.category||'อื่น ๆ')===currentCategory)&&`${t.title} ${t.category} ${pri(t.priority)}`.toLowerCase().includes(q));$('listSubtitle').textContent=`แสดง ${visible.length} จาก ${tasks.length} รายการ`;$('taskList').innerHTML=visible.map(taskMarkup).join('');$('emptyState').classList.toggle('hidden',visible.length>0)}function renderCalendar(){const y=viewDate.getFullYear(),m=viewDate.getMonth(),first=new Date(y,m,1);$('monthTitle').textContent=new Intl.DateTimeFormat('th-TH',{month:'long',year:'numeric'}).format(first);const monthTasks=tasks.filter(t=>{if(!t.date)return false;const d=new Date(t.date+'T00:00:00');return d.getFullYear()===y&&d.getMonth()===m}).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));const dates=[...new Set(monthTasks.map(t=>t.date))];let html='';dates.forEach(key=>{const d=new Date(key+'T00:00:00'),dayTasks=monthTasks.filter(t=>t.date===key);html+=`<button class="calendar-day has-events ${key===today()?'today':''} ${key===selectedDate?'selected':''}" data-date="${key}"><span class="calendar-date-number">${d.getDate()}</span><span class="calendar-date-weekday">${new Intl.DateTimeFormat('th-TH',{weekday:'short'}).format(d)}</span><span class="calendar-appointments">${dayTasks.slice(0,3).map(t=>`<span class="appointment-strip priority-${t.priority||'normal'}" title="${esc(t.title)}${t.time?' · '+esc(t.time):''}">${t.time?`<b>${esc(t.time)}</b> `:''}${esc(t.title)}</span>`).join('')}${dayTasks.length>3?`<span class="more-appointments">+${dayTasks.length-3} รายการ</span>`:''}</span></button>`});$('calendarGrid').innerHTML=html||'<div class="calendar-no-events">เดือนนี้ยังไม่มีนัดหมาย</div>';renderDay()}function renderDay(){const d=new Date(selectedDate+'T00:00:00');$('selectedDateTitle').textContent=new Intl.DateTimeFormat('th-TH',{dateStyle:'full'}).format(d);const list=tasks.filter(t=>t.date===selectedDate).sort((a,b)=>(a.time||'').localeCompare(b.time||''));$('daySubtitle').textContent=`${list.length} รายการในวันนี้`;$('dayTasks').innerHTML=list.length?list.map(taskMarkup).join(''):'<div class="empty-state"><strong>ไม่มีงานในวันนี้</strong><p>เพิ่มวันที่ให้กับงานเพื่อให้แสดงในปฏิทิน</p></div>'}function switchView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===(v==='tasks'?'tasksView':'calendarView')));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.view===v));if(v==='calendar')renderCalendar()}document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));$('taskDate').value=today();$('taskTime').value=nowTime();$('taskForm').addEventListener('submit',async e=>{e.preventDefault();let title=$('taskTitle').value.trim();if(!title)return;let stamp=Date.now();await save({id:crypto.randomUUID?crypto.randomUUID():`${stamp}-${Math.random()}`,title,category:$('taskCategory').value,priority:$('taskPriority').value,date:$('taskDate').value||'',time:$('taskTime').value||'',completed:false,createdAt:stamp,updatedAt:stamp});$('taskForm').reset();$('taskDate').value=today();$('taskTime').value=nowTime();$('taskTitle').focus();notify('เพิ่มงานแล้ว')});async function actionHandler(e){let c=e.target.closest('[data-action]');if(!c)return;let t=tasks.find(x=>x.id===c.dataset.id);if(!t)return;if(c.dataset.action==='toggle'){t.completed=c.checked;t.updatedAt=Date.now();await save(t);notify(t.completed?'ทำรายการเสร็จแล้ว':'ย้ายกลับไปงานค้างแล้ว')}else if(c.dataset.action==='delete'){if(confirm(`ต้องการลบ “${t.title}” หรือไม่?`)){await del(t.id);notify('ลบรายการแล้ว')}}else if(c.dataset.action==='edit'){editingId=t.id;$('editTitle').value=t.title;$('editCategory').value=t.category||'อื่น ๆ';$('editPriority').value=t.priority||'normal';$('editDate').value=t.date||'';$('editTime').value=t.time||'';$('editDialog').showModal()}}$('taskList').addEventListener('click',actionHandler);$('taskList').addEventListener('change',e=>{if(e.target.matches('[data-action="toggle"]'))actionHandler(e)});$('dayTasks').addEventListener('click',actionHandler);$('dayTasks').addEventListener('change',e=>{if(e.target.matches('[data-action="toggle"]'))actionHandler(e)});$('editForm').addEventListener('submit',async e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();let t=tasks.find(x=>x.id===editingId),title=$('editTitle').value.trim();if(!t||!title)return;t.title=title;t.category=$('editCategory').value;t.priority=$('editPriority').value;t.date=$('editDate').value||'';t.time=$('editTime').value||'';t.updatedAt=Date.now();await save(t);$('editDialog').close();notify('แก้ไขรายการแล้ว')});document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{currentFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render()}));document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{currentCategory=b.dataset.category;document.querySelectorAll('[data-category]').forEach(x=>x.classList.toggle('active',x===b));render()}));$('searchInput').addEventListener('input',render);$('calendarGrid').addEventListener('click',e=>{let b=e.target.closest('[data-date]');if(!b)return;selectedDate=b.dataset.date;renderCalendar()});$('prevMonth').addEventListener('click',()=>{viewDate.setMonth(viewDate.getMonth()-1);renderCalendar()});$('nextMonth').addEventListener('click',()=>{viewDate.setMonth(viewDate.getMonth()+1);renderCalendar()});$('todayBtn').addEventListener('click',()=>{viewDate=new Date();selectedDate=today();renderCalendar()});$('clearDoneBtn').addEventListener('click',async()=>{let done=tasks.filter(t=>t.completed);if(!done.length)return notify('ไม่มีงานที่เสร็จแล้ว');if(!confirm(`ลบรายการที่เสร็จแล้วทั้งหมด ${done.length} รายการหรือไม่?`))return;await tx('readwrite',s=>done.forEach(t=>s.delete(t.id)));await load();notify('ลบงานที่เสร็จแล้วเรียบร้อย')});$('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({app:'todo-pwa',version:2,exportedAt:new Date().toISOString(),tasks},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`todo-backup-${today()}.json`;a.click();URL.revokeObjectURL(url);notify('ส่งออกข้อมูลแล้ว')});$('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let p=JSON.parse(await f.text()),incoming=Array.isArray(p)?p:p.tasks;if(!Array.isArray(incoming))throw Error('รูปแบบไฟล์ไม่ถูกต้อง');let valid=incoming.filter(t=>t&&typeof t.title==='string'&&t.title.trim()).map(t=>({...t,id:typeof t.id==='string'?t.id:`${Date.now()}-${Math.random()}`,title:t.title.trim().slice(0,120),category:['งาน','ส่วนตัว','อื่น ๆ'].includes(t.category)?t.category:'อื่น ๆ',priority:['low','normal','high'].includes(t.priority)?t.priority:'normal',date:typeof t.date==='string'?t.date:'',time:typeof t.time==='string'?t.time:'',completed:!!t.completed,createdAt:Number(t.createdAt)||Date.now(),updatedAt:Number(t.updatedAt)||Date.now()}));if(!confirm(`นำเข้า ${valid.length} รายการ? รายการที่มี ID ซ้ำจะถูกเขียนทับ`))return;await tx('readwrite',s=>valid.forEach(t=>s.put(t)));await load();notify(`นำเข้า ${valid.length} รายการแล้ว`)}catch(err){alert('นำเข้าไม่สำเร็จ: '+err.message)}finally{e.target.value=''}});let deferred=null;function showInstall(){if(deferred){$('installBtn').classList.remove('hidden');$('mobileInstall').classList.remove('hidden')}}window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showInstall()});async function install(){if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').classList.add('hidden');$('mobileInstall').classList.add('hidden')}$('installBtn').addEventListener('click',install);$('mobileInstall').addEventListener('click',install);window.addEventListener('appinstalled',()=>notify('ติดตั้งแอปเรียบร้อยแล้ว'));async function start(){clock();setInterval(clock,1000);try{db=await openDB();await load()}catch(e){console.error(e);notify('ไม่สามารถเปิดฐานข้อมูลในเครื่องได้')}if('serviceWorker'in navigator&&location.protocol.startsWith('http'))try{await navigator.serviceWorker.register('./sw.js')}catch(e){console.error(e)}}start()})();
+(()=>{'use strict';
+const DB='todo-pwa-db',STORE='tasks',$=id=>document.getElementById(id);
+const CATS=['ส่วนตัว','งาน','อื่น ๆ'];
+let db,tasks=[],currentFilter='all',currentCategory='all',editingId=null,viewDate=new Date(),selectedDate=localDate(new Date()),toastTimer;
+
+/* ---------- helpers ---------- */
+function localDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function today(){return localDate(new Date())}
+function nowTime(){const d=new Date();return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+function toDate(key){return new Date(key+'T00:00:00')}
+function thShort(key){return toDate(key).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})}
+function thLong(key){const d=toDate(key),f=o=>new Intl.DateTimeFormat('th-TH',o).format(d);return `${f({weekday:'long'})}ที่ ${d.getDate()} ${f({month:'long'})} พ.ศ. ${d.getFullYear()+543}`}
+function thNumeric(key){const [y,m,d]=key.split('-');return `${d}/${m}/${Number(y)+543}`}
+function notify(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function catOf(t){return CATS.includes(t.category)?t.category:'อื่น ๆ'}
+function catClass(c){return c==='งาน'?'work':c==='ส่วนตัว'?'personal':'other'}
+function byTime(a,b){return (a.time||'').localeCompare(b.time||'')||a.createdAt-b.createdAt}
+function clock(){const d=new Date();$('liveDate').textContent=new Intl.DateTimeFormat('th-TH',{dateStyle:'full'}).format(d);$('liveTime').textContent=new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(d);try{$('timezoneLabel').textContent=`เขตเวลา ${Intl.DateTimeFormat().resolvedOptions().timeZone||'ตามอุปกรณ์'}`}catch{}}
+
+/* ---------- storage ---------- */
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction(STORE,mode),s=t.objectStore(STORE);let r;try{r=fn(s)}catch(e){rej(e);return}t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+async function load(){tasks=await tx('readonly',s=>s.getAll());tasks.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||'')||b.createdAt-a.createdAt);render();renderCalendar();updatePrintCount()}
+async function save(t){await tx('readwrite',s=>s.put(t));await load()}
+async function del(id){await tx('readwrite',s=>s.delete(id));await load()}
+
+/* ---------- task markup ---------- */
+function actionsMarkup(t){return `<div class="task-actions"><button class="icon-button" data-action="edit" data-id="${esc(t.id)}" aria-label="แก้ไข">✎</button><button class="icon-button" data-action="delete" data-id="${esc(t.id)}" aria-label="ลบ">×</button></div>`}
+function checkMarkup(t){return `<input class="task-check" type="checkbox" data-action="toggle" data-id="${esc(t.id)}" ${t.completed?'checked':''} aria-label="เสร็จแล้ว">`}
+// รายการในหน้า "เพิ่มงาน"
+function taskMarkup(t){
+  return `<article class="task-item ${t.completed?'completed':''}">${checkMarkup(t)}<div class="task-main"><div class="task-title">${esc(t.title)}</div>${t.description?`<div class="task-desc">${esc(t.description)}</div>`:''}<div class="task-meta"><span class="tag ${catClass(catOf(t))}">${esc(catOf(t))}</span>${t.date?`<span class="tag">${thShort(t.date)}${t.time?' · '+esc(t.time):''}</span>`:''}</div></div>${actionsMarkup(t)}</article>`;
+}
+// รายละเอียดในหน้า "กำหนดการ"
+function detailMarkup(t){
+  return `<article class="task-item ${t.completed?'completed':''}">${checkMarkup(t)}<div class="task-main"><div class="detail-line"><span class="lbl">ชื่องาน</span><span class="task-title">${esc(t.title)}</span></div>${t.description?`<div class="detail-line"><span class="lbl">รายละเอียด</span><span class="task-desc-full">${esc(t.description)}</span></div>`:''}<div class="detail-line"><span class="lbl">เวลา</span><span>${t.time?esc(t.time)+' น.':'ไม่ระบุเวลา'}</span></div></div>${actionsMarkup(t)}</article>`;
+}
+
+/* ---------- tasks view ---------- */
+function render(){
+  const done=tasks.filter(t=>t.completed).length;
+  $('totalCount').textContent=tasks.length;$('pendingCount').textContent=tasks.length-done;$('doneCount').textContent=done;
+  const q=$('searchInput').value.trim().toLowerCase();
+  const visible=tasks.filter(t=>(currentFilter==='all'||(currentFilter==='done'?t.completed:!t.completed))&&(currentCategory==='all'||catOf(t)===currentCategory)&&`${t.title} ${t.description||''} ${catOf(t)}`.toLowerCase().includes(q));
+  $('listSubtitle').textContent=`แสดง ${visible.length} จาก ${tasks.length} รายการ`;
+  $('taskList').innerHTML=visible.map(taskMarkup).join('');
+  $('emptyState').classList.toggle('hidden',visible.length>0);
+}
+
+/* ---------- calendar view ---------- */
+function renderCalendar(){
+  const y=viewDate.getFullYear(),m=viewDate.getMonth();
+  $('monthTitle').textContent=new Intl.DateTimeFormat('th-TH',{month:'long',year:'numeric'}).format(new Date(y,m,1));
+  const monthTasks=tasks.filter(t=>{if(!t.date)return false;const d=toDate(t.date);return d.getFullYear()===y&&d.getMonth()===m});
+  const dates=[...new Set(monthTasks.map(t=>t.date))].sort();
+  let html='';
+  dates.forEach(key=>{
+    const d=toDate(key),dayTasks=monthTasks.filter(t=>t.date===key).sort(byTime);
+    const wd=new Intl.DateTimeFormat('th-TH',{weekday:'short'}).format(d);
+    const blocks=CATS.map(c=>{
+      const items=dayTasks.filter(t=>catOf(t)===c);
+      if(!items.length)return '';
+      return `<div class="cat-block ${catClass(c)}"><span class="cat-label">${esc(c)}</span>${items.map(t=>`<div class="cd-item ${t.completed?'is-done':''}" title="${esc(t.title)}">${t.time?`<b>${esc(t.time)}</b> `:''}${esc(t.title)}</div>`).join('')}</div>`;
+    }).join('');
+    html+=`<button type="button" class="calendar-day has-events ${key===today()?'today':''} ${key===selectedDate?'selected':''}" data-date="${key}"><div class="cd-head"><span class="calendar-date-number">${d.getDate()}</span><span class="cd-sub">${wd} · ${thShort(key).replace(/^\d+\s/,'')}</span></div>${blocks}</button>`;
+  });
+  $('calendarGrid').innerHTML=html||'<div class="calendar-no-events">เดือนนี้ยังไม่มีงาน</div>';
+  renderDay();
+}
+function renderDay(){
+  const list=selectedDate?tasks.filter(t=>t.date===selectedDate).sort(byTime):[];
+  if(!list.length){
+    $('selectedDateTitle').textContent='รายละเอียดงาน';
+    $('daySubtitle').textContent='แตะกรอบวันที่ด้านบนเพื่อดูรายละเอียด';
+    $('dayTasks').innerHTML=selectedDate?`<div class="empty-state"><strong>${thLong(selectedDate)}</strong><p>ไม่มีงานในวันนี้</p></div>`:'';
+    return;
+  }
+  $('selectedDateTitle').textContent=thLong(selectedDate);
+  $('daySubtitle').textContent=`${list.length} รายการ`;
+  $('dayTasks').innerHTML=CATS.map(c=>{
+    const items=list.filter(t=>catOf(t)===c);
+    if(!items.length)return '';
+    return `<section class="detail-group ${catClass(c)}"><span class="detail-group-head">${esc(c)} · ${items.length}</span>${items.map(detailMarkup).join('')}</section>`;
+  }).join('');
+}
+
+function switchView(v){
+  const map={tasks:'tasksView',calendar:'calendarView',backup:'backupView'};
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===map[v]));
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.view===v));
+  if(v==='calendar')renderCalendar();
+  if(v==='backup')updatePrintCount();
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+
+/* ---------- add / edit ---------- */
+$('taskDate').value=today();$('taskTime').value=nowTime();
+$('taskForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const title=$('taskTitle').value.trim();if(!title)return;
+  const stamp=Date.now();
+  await save({id:crypto.randomUUID?crypto.randomUUID():`${stamp}-${Math.random()}`,title,description:$('taskDesc').value.trim(),category:$('taskCategory').value,date:$('taskDate').value||'',time:$('taskTime').value||'',completed:false,createdAt:stamp,updatedAt:stamp});
+  $('taskForm').reset();$('taskDate').value=today();$('taskTime').value=nowTime();$('taskTitle').focus();notify('เพิ่มงานแล้ว');
+});
+async function actionHandler(e){
+  const c=e.target.closest('[data-action]');if(!c)return;
+  const t=tasks.find(x=>x.id===c.dataset.id);if(!t)return;
+  if(c.dataset.action==='toggle'){t.completed=c.checked;t.updatedAt=Date.now();await save(t);notify(t.completed?'ทำรายการเสร็จแล้ว':'ย้ายกลับไปงานค้างแล้ว')}
+  else if(c.dataset.action==='delete'){if(confirm(`ต้องการลบ “${t.title}” หรือไม่?`)){await del(t.id);notify('ลบรายการแล้ว')}}
+  else if(c.dataset.action==='edit'){editingId=t.id;$('editTitle').value=t.title;$('editDesc').value=t.description||'';$('editCategory').value=catOf(t);$('editDate').value=t.date||'';$('editTime').value=t.time||'';$('editDialog').showModal()}
+}
+['taskList','dayTasks'].forEach(id=>{$(id).addEventListener('click',actionHandler);$(id).addEventListener('change',e=>{if(e.target.matches('[data-action="toggle"]'))actionHandler(e)})});
+$('editForm').addEventListener('submit',async e=>{
+  if(e.submitter?.value==='cancel')return;
+  e.preventDefault();
+  const t=tasks.find(x=>x.id===editingId),title=$('editTitle').value.trim();if(!t||!title)return;
+  t.title=title;t.description=$('editDesc').value.trim();t.category=$('editCategory').value;t.date=$('editDate').value||'';t.time=$('editTime').value||'';t.updatedAt=Date.now();
+  delete t.priority;
+  await save(t);$('editDialog').close();notify('แก้ไขรายการแล้ว');
+});
+document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{currentFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render()}));
+document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{currentCategory=b.dataset.category;document.querySelectorAll('[data-category]').forEach(x=>x.classList.toggle('active',x===b));render()}));
+$('searchInput').addEventListener('input',render);
+$('clearDoneBtn').addEventListener('click',async()=>{const done=tasks.filter(t=>t.completed);if(!done.length)return notify('ไม่มีงานที่เสร็จแล้ว');if(!confirm(`ลบรายการที่เสร็จแล้วทั้งหมด ${done.length} รายการหรือไม่?`))return;await tx('readwrite',s=>done.forEach(t=>s.delete(t.id)));await load();notify('ลบงานที่เสร็จแล้วเรียบร้อย')});
+
+/* ---------- calendar nav ---------- */
+$('calendarGrid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-date]');if(!b)return;
+  selectedDate=b.dataset.date;renderCalendar();
+  $('dayPanel').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('prevMonth').addEventListener('click',()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1);selectedDate='';renderCalendar()});
+$('nextMonth').addEventListener('click',()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);selectedDate='';renderCalendar()});
+$('todayBtn').addEventListener('click',()=>{viewDate=new Date();selectedDate=today();renderCalendar()});
+
+/* ---------- print / CSV ---------- */
+function printTasks(){
+  const from=$('printFrom').value,to=$('printTo').value,st=$('printStatus').value,cat=$('printCategory').value;
+  return tasks.filter(t=>{
+    if(from||to){if(!t.date)return false;if(from&&t.date<from)return false;if(to&&t.date>to)return false}
+    if(st==='pending'&&t.completed)return false;
+    if(st==='done'&&!t.completed)return false;
+    if(cat!=='all'&&catOf(t)!==cat)return false;
+    return true;
+  }).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||byTime(a,b));
+}
+function updatePrintCount(){if($('printCount'))$('printCount').textContent=`จะพิมพ์ ${printTasks().length} รายการ`}
+['printFrom','printTo','printStatus','printCategory'].forEach(id=>$(id).addEventListener('input',updatePrintCount));
+$('printBtn').addEventListener('click',()=>{
+  const list=printTasks();if(!list.length)return notify('ไม่มีรายการให้พิมพ์');
+  const from=$('printFrom').value,to=$('printTo').value;
+  const range=from||to?`ช่วงวันที่ ${from?thShort(from):'เริ่มต้น'} – ${to?thShort(to):'ล่าสุด'}`:'ทุกวัน';
+  const rows=list.map((t,i)=>`<tr class="${catClass(catOf(t))}"><td class="c">${i+1}</td><td>${t.date?thNumeric(t.date):'-'}</td><td class="c">${esc(t.time||'-')}</td><td>${esc(catOf(t))}</td><td>${esc(t.title)}</td><td class="pre">${esc(t.description||'')}</td><td class="c"><span class="box ${t.completed?'done':''}"></span></td></tr>`).join('');
+  $('printArea').innerHTML=`<h1>รายการงาน / กำหนดการ</h1><p class="psub">${esc(range)} · ทั้งหมด ${list.length} รายการ · พิมพ์เมื่อ ${thShort(today())} ${nowTime()} น.</p><table><thead><tr><th style="width:7%">ที่</th><th style="width:15%">วันที่</th><th style="width:9%">เวลา</th><th style="width:12%">หมวดหมู่</th><th style="width:22%">งาน</th><th>รายละเอียด</th><th style="width:8%">เสร็จ</th></tr></thead><tbody>${rows}</tbody></table>`;
+  setTimeout(()=>window.print(),50);
+});
+$('csvBtn').addEventListener('click',()=>{
+  const list=printTasks();if(!list.length)return notify('ไม่มีรายการให้ส่งออก');
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const lines=[['ที่','วันที่','เวลา','หมวดหมู่','งาน','รายละเอียด','สถานะ'].map(q).join(',')];
+  list.forEach((t,i)=>lines.push([i+1,t.date?thNumeric(t.date):'',t.time||'',catOf(t),t.title,t.description||'',t.completed?'เสร็จแล้ว':'ค้างอยู่'].map(q).join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`todo-table-${today()}.csv`;a.click();URL.revokeObjectURL(url);notify('ส่งออกตารางแล้ว');
+});
+
+/* ---------- JSON backup ---------- */
+$('exportBtn').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({app:'todo-pwa',version:3,exportedAt:new Date().toISOString(),tasks},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`todo-backup-${today()}.json`;a.click();URL.revokeObjectURL(url);notify('ส่งออกข้อมูลแล้ว');
+});
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const p=JSON.parse(await f.text()),incoming=Array.isArray(p)?p:p.tasks;
+    if(!Array.isArray(incoming))throw Error('รูปแบบไฟล์ไม่ถูกต้อง');
+    const valid=incoming.filter(t=>t&&typeof t.title==='string'&&t.title.trim()).map(t=>{
+      const {priority,...rest}=t;
+      return {...rest,id:typeof t.id==='string'?t.id:`${Date.now()}-${Math.random()}`,title:t.title.trim().slice(0,120),description:typeof t.description==='string'?t.description.slice(0,1000):'',category:CATS.includes(t.category)?t.category:'อื่น ๆ',date:typeof t.date==='string'?t.date:'',time:typeof t.time==='string'?t.time:'',completed:!!t.completed,createdAt:Number(t.createdAt)||Date.now(),updatedAt:Number(t.updatedAt)||Date.now()};
+    });
+    if(!confirm(`นำเข้า ${valid.length} รายการ? รายการที่มี ID ซ้ำจะถูกเขียนทับ`))return;
+    await tx('readwrite',s=>valid.forEach(t=>s.put(t)));await load();notify(`นำเข้า ${valid.length} รายการแล้ว`);
+  }catch(err){alert('นำเข้าไม่สำเร็จ: '+err.message)}finally{e.target.value=''}
+});
+
+/* ---------- install / start ---------- */
+let deferred=null;
+function showInstall(){if(deferred){$('installBtn').classList.remove('hidden');$('mobileInstall').classList.remove('hidden')}}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showInstall()});
+async function install(){if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').classList.add('hidden');$('mobileInstall').classList.add('hidden')}
+$('installBtn').addEventListener('click',install);$('mobileInstall').addEventListener('click',install);
+window.addEventListener('appinstalled',()=>notify('ติดตั้งแอปเรียบร้อยแล้ว'));
+async function start(){
+  clock();setInterval(clock,1000);
+  try{db=await openDB();await load()}catch(e){console.error(e);notify('ไม่สามารถเปิดฐานข้อมูลในเครื่องได้')}
+  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))try{await navigator.serviceWorker.register('./sw.js')}catch(e){console.error(e)}
+}
+start();
+})();
