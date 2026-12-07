@@ -90,7 +90,7 @@ function switchView(v){
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===map[v]));
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.view===v));
   if(v==='calendar')renderCalendar();
-  if(v==='backup')updatePrintCount();
+  if(v==='backup'){updatePrintCount();refreshStatus()}
   window.scrollTo({top:0});
 }
 document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
@@ -185,17 +185,36 @@ $('importFile').addEventListener('change',async e=>{
   }catch(err){alert('นำเข้าไม่สำเร็จ: '+err.message)}finally{e.target.value=''}
 });
 
+
+/* ---------- install status / persistent storage ---------- */
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+async function refreshStatus(){
+  $('stMode').textContent=isStandalone()?'ติดตั้งเป็นแอปแล้ว (สแตนด์อโลน)':'เปิดผ่านเบราว์เซอร์';
+  $('stOffline').textContent=('serviceWorker'in navigator&&navigator.serviceWorker.controller)?'พร้อมใช้งาน':(location.protocol==='https:'||location.hostname==='localhost'?'กำลังเตรียม (รีโหลดอีกครั้ง)':'ไม่พร้อม (ต้องเปิดผ่าน https)');
+  let persisted=null;
+  try{if(navigator.storage?.persisted)persisted=await navigator.storage.persisted()}catch{}
+  $('stPersist').textContent=persisted===null?'ไม่รองรับ':persisted?'เปิดอยู่ ✓':'ยังไม่เปิด';
+  $('persistBtn').classList.toggle('hidden',persisted!==false);
+  try{if(navigator.storage?.estimate){const e=await navigator.storage.estimate();$('stUsage').textContent=`${(e.usage/1024).toFixed(1)} KB`}else $('stUsage').textContent='—'}catch{$('stUsage').textContent='—'}
+  $('installBtn2').classList.toggle('hidden',!deferred||isStandalone());
+}
+async function requestPersist(){try{if(navigator.storage?.persist){const ok=await navigator.storage.persist();notify(ok?'เปิดการเก็บข้อมูลถาวรแล้ว':'เบราว์เซอร์ยังไม่อนุญาต — ลองหลังติดตั้งแอปและใช้งานสักพัก')}}catch{}refreshStatus()}
+$('persistBtn').addEventListener('click',requestPersist);
+$('installBtn2').addEventListener('click',()=>install().then(refreshStatus));
+
 /* ---------- install / start ---------- */
 let deferred=null;
-function showInstall(){if(deferred){$('installBtn').classList.remove('hidden');$('mobileInstall').classList.remove('hidden')}}
+function showInstall(){refreshStatus();if(deferred){$('installBtn').classList.remove('hidden');$('mobileInstall').classList.remove('hidden')}}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showInstall()});
 async function install(){if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').classList.add('hidden');$('mobileInstall').classList.add('hidden')}
 $('installBtn').addEventListener('click',install);$('mobileInstall').addEventListener('click',install);
-window.addEventListener('appinstalled',()=>notify('ติดตั้งแอปเรียบร้อยแล้ว'));
+window.addEventListener('appinstalled',()=>{notify('ติดตั้งแอปเรียบร้อยแล้ว');requestPersist()});
 async function start(){
   clock();setInterval(clock,1000);
   try{db=await openDB();await load()}catch(e){console.error(e);notify('ไม่สามารถเปิดฐานข้อมูลในเครื่องได้')}
-  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))try{await navigator.serviceWorker.register('./sw.js')}catch(e){console.error(e)}
+  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))try{await navigator.serviceWorker.register('./sw.js');navigator.serviceWorker.addEventListener('controllerchange',refreshStatus)}catch(e){console.error(e)}
+  try{if(navigator.storage?.persist)await navigator.storage.persist()}catch{}
+  refreshStatus();
 }
 start();
 })();

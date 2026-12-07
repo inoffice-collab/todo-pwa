@@ -29,3 +29,5 @@
 #printArea tr.personal td:nth-child(4){color:#1d4ed8;font-weight:600}#printArea tr.work td:nth-child(4){color:#166534;font-weight:600}#printArea tr.other td:nth-child(4){color:#a35a0c;font-weight:600}
 #printArea .box{display:inline-block;width:12pt;height:12pt;border:1.3px solid #000;line-height:11pt;font-size:11pt}#printArea .box.done::after{content:"✓"}}
 @media print{#printArea td:nth-child(2),#printArea td:nth-child(3),#printArea td:nth-child(4){white-space:nowrap}#printArea th{white-space:nowrap}}
+.status-list{list-style:none;margin:0 0 14px;padding:0}.status-list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #edf0f5;font-size:12px}.status-list li:last-child{border-bottom:0}.status-list span{color:var(--muted)}.status-list b{font-weight:500;text-align:right}
+.howto{margin-top:14px;font-size:12px;color:#44526a}.howto summary{cursor:pointer;color:var(--blue);font-weight:500}.howto p{line-height:1.6;margin:8px 0}

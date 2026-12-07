@@ -29,5 +29,13 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "prefer_related_applications": false,
+  "display_override": [
+    "standalone"
+  ],
+  "categories": [
+    "productivity"
+  ],
+  "dir": "ltr"
 }
