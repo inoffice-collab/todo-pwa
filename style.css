@@ -31,3 +31,41 @@
 @media print{#printArea td:nth-child(2),#printArea td:nth-child(3),#printArea td:nth-child(4){white-space:nowrap}#printArea th{white-space:nowrap}}
 .status-list{list-style:none;margin:0 0 14px;padding:0}.status-list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #edf0f5;font-size:12px}.status-list li:last-child{border-bottom:0}.status-list span{color:var(--muted)}.status-list b{font-weight:500;text-align:right}
 .howto{margin-top:14px;font-size:12px;color:#44526a}.howto summary{cursor:pointer;color:var(--blue);font-weight:500}.howto p{line-height:1.6;margin:8px 0}
+
+/* v6: agenda order, scrollable day list and collapsible task details */
+.calendar-grid{
+  grid-template-columns:minmax(0,1fr)!important;
+  max-height:65vh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:2px 7px 8px 2px;
+  scrollbar-gutter:stable;
+}
+.calendar-day.has-events{width:100%;min-width:0}
+.agenda-strip{
+  display:flex;align-items:flex-start;gap:9px;
+  border-left-width:4px;
+}
+.agenda-strip-time{flex:0 0 54px;font-weight:700;color:var(--tx);font-size:10px}
+.agenda-strip-title{min-width:0;overflow-wrap:anywhere;font-size:11px}
+.agenda-strip.is-done{opacity:.55;text-decoration:line-through}
+.agenda-detail-list{padding:5px 12px}
+.agenda-task{align-items:flex-start;padding:11px 2px}
+.agenda-task .task-check{margin-top:5px}
+.agenda-task-toggle{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  width:100%;padding:0;border:0;background:transparent;text-align:left;color:inherit;
+}
+.agenda-task-name{font-size:14px;font-weight:600;overflow-wrap:anywhere;min-width:0}
+.agenda-task-time{flex:none;font-size:11px;color:var(--muted);white-space:nowrap}
+.expand-mark{display:inline-block;margin-left:4px;color:var(--blue);font-weight:700}
+.agenda-task-extra{margin-top:9px;padding:9px 10px;background:#fff;border:1px solid #e8edf5;border-radius:9px}
+.agenda-task-extra[hidden]{display:none}
+.agenda-task-extra .detail-line{align-items:flex-start}
+.agenda-task-extra .task-desc-full{font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.no-description{color:var(--muted);font-size:11px}
+@media(max-width:600px){
+  .calendar-grid{max-height:60vh;grid-template-columns:minmax(0,1fr)!important}
+  .calendar-day.has-events{width:100%}
+  .agenda-strip-title{font-size:10px}
+}

@@ -15,7 +15,7 @@ function notify(s){$('toast').textContent=s;$('toast').classList.add('show');cle
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function catOf(t){return CATS.includes(t.category)?t.category:'อื่น ๆ'}
 function catClass(c){return c==='งาน'?'work':c==='ส่วนตัว'?'personal':'other'}
-function byTime(a,b){return (a.time||'').localeCompare(b.time||'')||a.createdAt-b.createdAt}
+function byTime(a,b){const at=a.time||'99:99',bt=b.time||'99:99';return at.localeCompare(bt)||(a.createdAt||0)-(b.createdAt||0)}
 function clock(){const d=new Date();$('liveDate').textContent=new Intl.DateTimeFormat('th-TH',{dateStyle:'full'}).format(d);$('liveTime').textContent=new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(d);try{$('timezoneLabel').textContent=`เขตเวลา ${Intl.DateTimeFormat().resolvedOptions().timeZone||'ตามอุปกรณ์'}`}catch{}}
 
 /* ---------- storage ---------- */
@@ -34,7 +34,7 @@ function taskMarkup(t){
 }
 // รายละเอียดในหน้า "กำหนดการ"
 function detailMarkup(t){
-  return `<article class="task-item ${t.completed?'completed':''}">${checkMarkup(t)}<div class="task-main"><div class="detail-line"><span class="lbl">ชื่องาน</span><span class="task-title">${esc(t.title)}</span></div>${t.description?`<div class="detail-line"><span class="lbl">รายละเอียด</span><span class="task-desc-full">${esc(t.description)}</span></div>`:''}<div class="detail-line"><span class="lbl">เวลา</span><span>${t.time?esc(t.time)+' น.':'ไม่ระบุเวลา'}</span></div></div>${actionsMarkup(t)}</article>`;
+  return `<article class="task-item agenda-task ${t.completed?'completed':''}" data-id="${esc(t.id)}">${checkMarkup(t)}<div class="task-main"><button type="button" class="agenda-task-toggle" data-action="expand-detail" data-id="${esc(t.id)}" aria-expanded="false"><span class="agenda-task-name">${esc(t.title)}</span><span class="agenda-task-time">${t.time?esc(t.time)+' น.':'ไม่ระบุเวลา'} <span class="expand-mark">＋</span></span></button><div class="agenda-task-extra" hidden>${t.description?`<div class="detail-line"><span class="lbl">รายละเอียด</span><span class="task-desc-full">${esc(t.description)}</span></div>`:'<span class="task-desc-full no-description">ไม่มีรายละเอียดเพิ่มเติม</span>'}<div class="detail-line"><span class="lbl">หมวดหมู่</span><span>${esc(catOf(t))}</span></div></div></div>${actionsMarkup(t)}</article>`;
 }
 
 /* ---------- tasks view ---------- */
@@ -53,16 +53,14 @@ function renderCalendar(){
   const y=viewDate.getFullYear(),m=viewDate.getMonth();
   $('monthTitle').textContent=new Intl.DateTimeFormat('th-TH',{month:'long',year:'numeric'}).format(new Date(y,m,1));
   const monthTasks=tasks.filter(t=>{if(!t.date)return false;const d=toDate(t.date);return d.getFullYear()===y&&d.getMonth()===m});
-  const dates=[...new Set(monthTasks.map(t=>t.date))].sort();
+  const dates=[...new Set(monthTasks.map(t=>t.date))].sort((a,b)=>toDate(a).getDate()-toDate(b).getDate());
   let html='';
   dates.forEach(key=>{
     const d=toDate(key),dayTasks=monthTasks.filter(t=>t.date===key).sort(byTime);
     const wd=new Intl.DateTimeFormat('th-TH',{weekday:'short'}).format(d);
-    const blocks=CATS.map(c=>{
-      const items=dayTasks.filter(t=>catOf(t)===c);
-      if(!items.length)return '';
-      return `<div class="cat-block ${catClass(c)}"><span class="cat-label">${esc(c)}</span>${items.map(t=>`<div class="cd-item ${t.completed?'is-done':''}" title="${esc(t.title)}">${t.time?`<b>${esc(t.time)}</b> `:''}${esc(t.title)}</div>`).join('')}</div>`;
-    }).join('');
+    const blocks=dayTasks.map(t=>
+      `<div class="cat-block agenda-strip ${catClass(catOf(t))} ${t.completed?'is-done':''}" title="${esc(t.title)}"><span class="agenda-strip-time">${t.time?esc(t.time):'ไม่ระบุเวลา'}</span><span class="agenda-strip-title">${esc(t.title)}</span></div>`
+    ).join('');
     html+=`<button type="button" class="calendar-day has-events ${key===today()?'today':''} ${key===selectedDate?'selected':''}" data-date="${key}"><div class="cd-head"><span class="calendar-date-number">${d.getDate()}</span><span class="cd-sub">${wd} · ${thShort(key).replace(/^\d+\s/,'')}</span></div>${blocks}</button>`;
   });
   $('calendarGrid').innerHTML=html||'<div class="calendar-no-events">เดือนนี้ยังไม่มีงาน</div>';
@@ -78,11 +76,7 @@ function renderDay(){
   }
   $('selectedDateTitle').textContent=thLong(selectedDate);
   $('daySubtitle').textContent=`${list.length} รายการ`;
-  $('dayTasks').innerHTML=CATS.map(c=>{
-    const items=list.filter(t=>catOf(t)===c);
-    if(!items.length)return '';
-    return `<section class="detail-group ${catClass(c)}"><span class="detail-group-head">${esc(c)} · ${items.length}</span>${items.map(detailMarkup).join('')}</section>`;
-  }).join('');
+  $('dayTasks').innerHTML=`<section class="detail-group agenda-detail-list">${list.map(detailMarkup).join('')}</section>`;
 }
 
 function switchView(v){
@@ -107,7 +101,11 @@ $('taskForm').addEventListener('submit',async e=>{
 async function actionHandler(e){
   const c=e.target.closest('[data-action]');if(!c)return;
   const t=tasks.find(x=>x.id===c.dataset.id);if(!t)return;
-  if(c.dataset.action==='toggle'){t.completed=c.checked;t.updatedAt=Date.now();await save(t);notify(t.completed?'ทำรายการเสร็จแล้ว':'ย้ายกลับไปงานค้างแล้ว')}
+  if(c.dataset.action==='expand-detail'){
+    const item=c.closest('.agenda-task'),extra=item?.querySelector('.agenda-task-extra');
+    if(extra){const expanded=!extra.hidden;extra.hidden=expanded;c.setAttribute('aria-expanded',String(!expanded));const mark=c.querySelector('.expand-mark');if(mark)mark.textContent=expanded?'＋':'−';}
+  }
+  else if(c.dataset.action==='toggle'){t.completed=c.checked;t.updatedAt=Date.now();await save(t);notify(t.completed?'ทำรายการเสร็จแล้ว':'ย้ายกลับไปงานค้างแล้ว')}
   else if(c.dataset.action==='delete'){if(confirm(`ต้องการลบ “${t.title}” หรือไม่?`)){await del(t.id);notify('ลบรายการแล้ว')}}
   else if(c.dataset.action==='edit'){editingId=t.id;$('editTitle').value=t.title;$('editDesc').value=t.description||'';$('editCategory').value=catOf(t);$('editDate').value=t.date||'';$('editTime').value=t.time||'';$('editDialog').showModal()}
 }
