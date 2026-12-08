@@ -34,7 +34,8 @@ function taskMarkup(t){
 }
 // รายละเอียดในหน้า "กำหนดการ"
 function detailMarkup(t){
-  return `<article class="task-item agenda-task ${t.completed?'completed':''}" data-id="${esc(t.id)}">${checkMarkup(t)}<div class="task-main"><button type="button" class="agenda-task-toggle" data-action="expand-detail" data-id="${esc(t.id)}" aria-expanded="false"><span class="agenda-task-name">${esc(t.title)}</span><span class="agenda-task-time">${t.time?esc(t.time)+' น.':'ไม่ระบุเวลา'} <span class="expand-mark">＋</span></span></button><div class="agenda-task-extra" hidden>${t.description?`<div class="detail-line"><span class="lbl">รายละเอียด</span><span class="task-desc-full">${esc(t.description)}</span></div>`:'<span class="task-desc-full no-description">ไม่มีรายละเอียดเพิ่มเติม</span>'}<div class="detail-line"><span class="lbl">หมวดหมู่</span><span>${esc(catOf(t))}</span></div></div></div>${actionsMarkup(t)}</article>`;
+  const category=catOf(t),colorClass=catClass(category);
+  return `<article class="task-item agenda-task ${colorClass} ${t.completed?'completed':''}" data-id="${esc(t.id)}">${checkMarkup(t)}<div class="task-main"><button type="button" class="agenda-task-toggle" data-action="expand-detail" data-id="${esc(t.id)}" aria-expanded="false"><span class="agenda-task-heading"><span class="agenda-category-indicator ${colorClass}" title="${esc(category)}" aria-label="หมวดหมู่ ${esc(category)}"></span><span class="agenda-task-name">${esc(t.title)}</span></span><span class="agenda-task-time">${t.time?esc(t.time)+' น.':'ไม่ระบุเวลา'} <span class="expand-mark">＋</span></span></button><div class="agenda-task-extra" hidden>${t.description?`<div class="detail-line"><span class="lbl">รายละเอียด</span><span class="task-desc-full">${esc(t.description)}</span></div>`:'<span class="task-desc-full no-description">ไม่มีรายละเอียดเพิ่มเติม</span>'}</div></div>${actionsMarkup(t)}</article>`;
 }
 
 /* ---------- tasks view ---------- */

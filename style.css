@@ -69,3 +69,8 @@
   .calendar-day.has-events{width:100%}
   .agenda-strip-title{font-size:10px}
 }
+
+/* v7: ใช้จุดสีแทนข้อความหมวดหมู่ในรายการรายละเอียดกำหนดการ */
+.agenda-task-heading{display:inline-flex;align-items:flex-start;gap:8px;min-width:0}
+.agenda-category-indicator{display:inline-block;flex:0 0 9px;width:9px;height:9px;margin-top:5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--bg)}
+.agenda-task-name{min-width:0}
