@@ -30,7 +30,7 @@ function actionsMarkup(t){return `<div class="task-actions"><button class="icon-
 function checkMarkup(t){return `<input class="task-check" type="checkbox" data-action="toggle" data-id="${esc(t.id)}" ${t.completed?'checked':''} aria-label="เสร็จแล้ว">`}
 // รายการในหน้า "เพิ่มงาน"
 function taskMarkup(t){
-  return `<article class="task-item ${t.completed?'completed':''}">${checkMarkup(t)}<div class="task-main"><div class="task-title">${esc(t.title)}</div>${t.description?`<div class="task-desc">${esc(t.description)}</div>`:''}<div class="task-meta"><span class="tag ${catClass(catOf(t))}">${esc(catOf(t))}</span>${t.date?`<span class="tag">${thShort(t.date)}${t.time?' · '+esc(t.time):''}</span>`:''}</div></div>${actionsMarkup(t)}</article>`;
+  return `<article class="task-item dashboard-card ${catClass(catOf(t))} ${t.completed?'completed':''}">${checkMarkup(t)}<div class="task-main"><div class="task-title">${esc(t.title)}</div>${t.description?`<div class="task-desc">${esc(t.description)}</div>`:''}<div class="task-meta"><span class="tag ${catClass(catOf(t))}">${esc(catOf(t))}</span>${t.date?`<span class="tag">${thShort(t.date)}${t.time?' · '+esc(t.time):''}</span>`:''}</div></div>${actionsMarkup(t)}</article>`;
 }
 // รายละเอียดในหน้า "กำหนดการ"
 function detailMarkup(t){
@@ -80,15 +80,41 @@ function renderDay(){
   $('dayTasks').innerHTML=`<section class="detail-group agenda-detail-list">${list.map(detailMarkup).join('')}</section>`;
 }
 
-function switchView(v){
+let currentView='calendar',viewStack=['calendar'];
+function paintView(v){
   const map={tasks:'tasksView',calendar:'calendarView',backup:'backupView'};
+  if(!map[v])v='calendar';
+  currentView=v;
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===map[v]));
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.view===v));
   if(v==='calendar')renderCalendar();
   if(v==='backup'){updatePrintCount();refreshStatus()}
-  window.scrollTo({top:0});
+  closeMobileMenu();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function switchView(v){
+  if(v===currentView){closeMobileMenu();return}
+  viewStack.push(v);
+  try{history.pushState({todoView:v},'',`#${v}`)}catch{}
+  paintView(v);
+}
+function closeMobileMenu(){
+  document.body.classList.remove('menu-open');
+  $('menuToggle')?.setAttribute('aria-expanded','false');
 }
 document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+$('menuToggle').addEventListener('click',()=>{
+  const open=!document.body.classList.contains('menu-open');
+  document.body.classList.toggle('menu-open',open);
+  $('menuToggle').setAttribute('aria-expanded',String(open));
+});
+$('sidebarBackdrop').addEventListener('click',closeMobileMenu);
+window.addEventListener('popstate',()=>{
+  if(viewStack.length>1)viewStack.pop();
+  const previous=viewStack[viewStack.length-1]||'calendar';
+  paintView(previous);
+});
+try{history.replaceState({todoView:'calendar'},'',location.pathname+location.search+'#calendar')}catch{}
 
 /* ---------- add / edit ---------- */
 $('taskDate').value=today();$('taskTime').value=nowTime();
@@ -185,6 +211,43 @@ $('importFile').addEventListener('change',async e=>{
 });
 
 
+/* ---------- local reminder notifications ---------- */
+const NOTIFY_KEY='todo-pwa-notified-v1';
+function notifiedSet(){try{return new Set(JSON.parse(localStorage.getItem(NOTIFY_KEY)||'[]'))}catch{return new Set()}}
+function saveNotified(s){try{localStorage.setItem(NOTIFY_KEY,JSON.stringify([...s].slice(-300)))}catch{}}
+async function updateNotifyButton(){
+  const b=$('notifyBtn');if(!b)return;
+  if(!('Notification'in window)){b.textContent='🔔 อุปกรณ์ไม่รองรับ';b.disabled=true;return}
+  b.textContent=Notification.permission==='granted'?'🔔 เปิดแจ้งเตือนแล้ว':Notification.permission==='denied'?'🔕 ถูกปิดในเบราว์เซอร์':'🔔 เปิดการแจ้งเตือน';
+}
+async function enableNotifications(){
+  if(!('Notification'in window)){notify('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน');return}
+  const permission=await Notification.requestPermission();
+  await updateNotifyButton();
+  if(permission==='granted')notify('เปิดแจ้งเตือนแล้ว · ต้องเปิดแอปค้างไว้เพื่อเช็กเวลานัดหมาย');
+  else notify('ยังไม่ได้รับอนุญาตให้แจ้งเตือน');
+}
+$('notifyBtn').addEventListener('click',enableNotifications);
+async function checkReminders(){
+  if(!('Notification'in window)||Notification.permission!=='granted')return;
+  const now=Date.now(),seen=notifiedSet();
+  for(const t of tasks){
+    if(!t.date||!t.time||t.completed)continue;
+    const due=new Date(`${t.date}T${t.time}:00`).getTime(),key=`${t.id}:${t.date}:${t.time}`;
+    if(!Number.isFinite(due)||due<now-60000||due-now>5*60000||seen.has(key))continue;
+    const options={body:`ถึงเวลานัดหมาย ${t.time} น.`,icon:'./icons/icon-192.png',badge:'./icons/icon-192.png',tag:key,data:{url:`${location.pathname}#calendar`,date:t.date}};
+    try{
+      const reg=await navigator.serviceWorker?.ready;
+      if(reg?.showNotification)await reg.showNotification(t.title,options);
+      else new Notification(t.title,options);
+      seen.add(key);
+    }catch(e){console.warn('Notification failed',e)}
+  }
+  saveNotified(seen);
+}
+updateNotifyButton();
+setInterval(checkReminders,30000);
+
 /* ---------- install status / persistent storage ---------- */
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 async function refreshStatus(){
@@ -210,7 +273,7 @@ $('installBtn').addEventListener('click',install);$('mobileInstall').addEventLis
 window.addEventListener('appinstalled',()=>{notify('ติดตั้งแอปเรียบร้อยแล้ว');requestPersist()});
 async function start(){
   clock();setInterval(clock,1000);
-  try{db=await openDB();await load()}catch(e){console.error(e);notify('ไม่สามารถเปิดฐานข้อมูลในเครื่องได้')}
+  try{db=await openDB();await load();checkReminders()}catch(e){console.error(e);notify('ไม่สามารถเปิดฐานข้อมูลในเครื่องได้')}
   if('serviceWorker'in navigator&&location.protocol.startsWith('http'))try{await navigator.serviceWorker.register('./sw.js');navigator.serviceWorker.addEventListener('controllerchange',refreshStatus)}catch(e){console.error(e)}
   try{if(navigator.storage?.persist)await navigator.storage.persist()}catch{}
   refreshStatus();
