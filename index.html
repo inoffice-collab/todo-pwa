@@ -63,8 +63,8 @@
       <section id="tasksView" class="view">
         <div class="page-heading">
           <div>
-            <h1>รายการงานของฉัน</h1>
-            <p>เพิ่มงาน จัดหมวดหมู่ และกำหนดวันเวลา</p>
+            <h1>เพิ่มงาน</h1>
+            <p>บันทึกงานใหม่ แล้วดูและค้นหาได้ที่หน้ากำหนดการ</p>
           </div>
         </div>
 
@@ -99,64 +99,34 @@
               <span>รายละเอียด</span>
               <textarea id="taskDesc" rows="3" maxlength="1000" placeholder="เช่น ซื้อปูน หิน ทราย"></textarea>
             </label>
-            <div class="form-row">
-              <label class="field">
-                <span>หมวดหมู่</span>
-                <select id="taskCategory">
-                  <option value="ส่วนตัว">ส่วนตัว</option>
-                  <option value="งาน">งาน</option>
-                  <option value="อื่น ๆ">อื่น ๆ</option>
-                </select>
-              </label>
-              <span></span>
+            <div class="form-block">
+              <span class="form-label">หมวดหมู่</span>
+              <div class="cat-choice" role="radiogroup" aria-label="หมวดหมู่">
+                <label class="cat-opt personal"><input type="radio" name="taskCategory" value="ส่วนตัว" checked><span><i></i>ส่วนตัว</span></label>
+                <label class="cat-opt work"><input type="radio" name="taskCategory" value="งาน"><span><i></i>งาน</span></label>
+                <label class="cat-opt other"><input type="radio" name="taskCategory" value="อื่น ๆ"><span><i></i>อื่น ๆ</span></label>
+              </div>
             </div>
-            <div class="form-row">
-              <label class="field">
-                <span>วันที่</span>
-                <input id="taskDate" type="date">
-              </label>
-              <label class="field">
-                <span>เวลา</span>
-                <input id="taskTime" type="time">
-              </label>
+            <div class="form-block">
+              <span class="form-label">กำหนดวันและเวลา</span>
+              <div class="when-card">
+                <label class="when-item">
+                  <span class="when-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+                  <span class="when-body"><small>วันที่</small><input id="taskDate" type="date"></span>
+                </label>
+                <label class="when-item">
+                  <span class="when-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                  <span class="when-body"><small>เวลา</small><input id="taskTime" type="time"></span>
+                </label>
+              </div>
+              <div class="quick-dates" role="group" aria-label="เลือกวันที่เร็ว">
+                <button type="button" class="filter" data-qd="0">วันนี้</button>
+                <button type="button" class="filter" data-qd="1">พรุ่งนี้</button>
+                <button type="button" class="filter" data-qd="7">อีก 7 วัน</button>
+              </div>
             </div>
             <button class="btn btn-primary add-button" type="submit">＋ เพิ่มรายการ</button>
           </form>
-        </section>
-
-        <section class="panel list-panel">
-          <div class="section-heading list-heading">
-            <div>
-              <h2>รายการของฉัน</h2>
-              <p id="listSubtitle">ทุกงานของคุณในที่เดียว</p>
-            </div>
-            <button id="clearDoneBtn" class="text-button" type="button">ลบงานที่เสร็จแล้ว</button>
-          </div>
-
-          <label class="search-box">
-            <span>⌕</span>
-            <input id="searchInput" type="search" placeholder="ค้นหารายการ...">
-          </label>
-
-          <div class="filters" role="group" aria-label="ตัวกรองสถานะ">
-            <button class="filter active" data-filter="all" type="button">ทั้งหมด</button>
-            <button class="filter" data-filter="pending" type="button">ค้างอยู่</button>
-            <button class="filter" data-filter="done" type="button">เสร็จแล้ว</button>
-          </div>
-
-          <div class="category-filters" role="group" aria-label="ตัวกรองหมวดหมู่">
-            <button class="filter active" data-category="all" type="button">ทุกหมวด</button>
-            <button class="filter" data-category="ส่วนตัว" type="button">ส่วนตัว</button>
-            <button class="filter" data-category="งาน" type="button">งาน</button>
-            <button class="filter" data-category="อื่น ๆ" type="button">อื่น ๆ</button>
-          </div>
-
-          <div id="taskList" class="task-list" aria-live="polite"></div>
-
-          <div id="emptyState" class="empty-state hidden">
-            <strong>ยังไม่มีรายการ</strong>
-            <p>เพิ่มงานแรกของคุณได้จากด้านบน</p>
-          </div>
         </section>
       </section>
 
@@ -168,6 +138,21 @@
             <p>แตะกรอบวันที่เพื่อดูรายละเอียดด้านล่าง</p>
           </div>
         </div>
+
+        <label class="search-box schedule-search">
+          <span>⌕</span>
+          <input id="searchInput" type="search" placeholder="ค้นหางาน ชื่องาน หรือรายละเอียด..." autocomplete="off">
+        </label>
+
+        <section class="panel search-panel hidden" id="searchPanel">
+          <div class="section-heading">
+            <div>
+              <h2>ผลการค้นหา</h2>
+              <p id="searchSubtitle"></p>
+            </div>
+          </div>
+          <div id="searchResults"></div>
+        </section>
 
         <section class="panel calendar-panel">
           <div class="calendar-toolbar">
@@ -271,6 +256,16 @@
             <p><b>Android (Chrome):</b> เปิดลิงก์ https ของแอปใน Chrome โดยตรง (ไม่ใช่ในแอป LINE/Facebook) → เมนู ⋮ → เลือก “ติดตั้งแอป” (Install app) ไม่ใช่ “เพิ่มไปยังหน้าจอหลัก” หากเคยเพิ่มเป็นช็อตคัตไว้ ให้ลบไอคอนเก่าออกก่อน</p>
             <p><b>iPhone (Safari):</b> เปิดลิงก์ใน Safari → ปุ่มแชร์ → “เพิ่มลงในหน้าจอโฮม”</p>
           </details>
+        </section>
+
+        <section class="panel backup-panel">
+          <div>
+            <h2>จัดการงานที่เสร็จแล้ว</h2>
+            <p>ลบรายการที่ติ๊กเสร็จแล้วทั้งหมดในครั้งเดียว</p>
+          </div>
+          <div class="backup-actions">
+            <button id="clearDoneBtn" class="btn btn-secondary" type="button">ลบงานที่เสร็จแล้ว</button>
+          </div>
         </section>
 
         <section class="panel backup-panel">
