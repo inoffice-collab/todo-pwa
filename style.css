@@ -1317,3 +1317,16 @@ footer {
     content: "✓";
   }
 }
+
+/* ---- v10: wider, easier-to-read detail box in schedule view ---- */
+.agenda-task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:0;align-items:start;padding:14px 16px}
+.agenda-task .task-main{display:contents}
+.agenda-task>.task-check{grid-column:1;grid-row:1;margin-top:2px}
+.agenda-task .agenda-task-toggle{grid-column:2;grid-row:1}
+.agenda-task>.task-actions{grid-column:3;grid-row:1}
+.agenda-task .agenda-task-extra{grid-column:1/-1;grid-row:2;margin-top:12px;padding:14px 16px;border-left:3px solid var(--c);border-radius:var(--radius-md)}
+.agenda-task-name{font-size:15px;line-height:1.5}
+.agenda-task-time{font-size:12px;padding-top:2px}
+.agenda-task .task-desc-full{display:block;margin:0;font-size:14.5px;line-height:1.8;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;color:var(--text)}
+.agenda-task .no-description{font-size:13px}
+@media(max-width:600px){.day-panel.panel{padding:16px 12px}.agenda-task{padding:12px 12px;column-gap:10px}.agenda-task .agenda-task-extra{padding:12px 13px}.agenda-task .task-desc-full{font-size:14px;line-height:1.75}}
