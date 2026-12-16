@@ -25,6 +25,43 @@ async function load(){tasks=await tx('readonly',s=>s.getAll());tasks.sort((a,b)=
 async function save(t){await tx('readwrite',s=>s.put(t));await load()}
 async function del(id){await tx('readwrite',s=>s.delete(id));await load()}
 
+/* ---------- daily cleanup ---------- */
+// ลบเฉพาะงานที่ติ๊กเสร็จแล้วและวันที่ของงานผ่านไปแล้ว
+async function removeExpiredCompleted(){
+  const cutoff=today();
+  const expired=tasks.filter(t=>t.completed&&t.date&&t.date<cutoff);
+  if(!expired.length)return;
+  await tx('readwrite',s=>expired.forEach(t=>s.delete(t.id)));
+  await load();
+}
+let cleanupDate=today();
+async function checkDayRollover(){
+  const current=today();
+  if(current===cleanupDate)return;
+  cleanupDate=current;
+  await removeExpiredCompleted();
+}
+function showTodayPopup(){
+  const todays=tasks.filter(t=>t.date===today()).sort(byTime);
+  if(!todays.length)return;
+  $('todayPopupDate').textContent=thLong(today());
+  $('todayPopupCount').textContent=`วันนี้มีงาน ${todays.length} รายการ`;
+  $('todayPopupList').innerHTML=todays.map(t=>`
+    <article class="today-popup-item ${catClass(catOf(t))} ${t.completed?'is-completed':''}">
+      <span class="today-popup-time">${t.time?esc(t.time)+' น.':'ไม่ระบุเวลา'}</span>
+      <span class="today-popup-title">${esc(t.title)}</span>
+      ${t.completed?'<span class="today-popup-status">เสร็จแล้ว</span>':''}
+    </article>`).join('');
+  $('todayPopup').hidden=false;
+  document.body.classList.add('popup-open');
+}
+function closeTodayPopup(){
+  $('todayPopup').hidden=true;
+  document.body.classList.remove('popup-open');
+}
+$('todayPopupClose').addEventListener('click',closeTodayPopup);
+$('todayPopup').addEventListener('click',e=>{if(e.target===$('todayPopup'))closeTodayPopup()});
+
 /* ---------- task markup ---------- */
 function actionsMarkup(t){return `<div class="task-actions"><button class="icon-button" data-action="edit" data-id="${esc(t.id)}" aria-label="แก้ไข">✎</button><button class="icon-button" data-action="delete" data-id="${esc(t.id)}" aria-label="ลบ">×</button></div>`}
 function checkMarkup(t){return `<input class="task-check" type="checkbox" data-action="toggle" data-id="${esc(t.id)}" ${t.completed?'checked':''} aria-label="เสร็จแล้ว">`}
@@ -291,8 +328,8 @@ async function install(){if(!deferred)return;deferred.prompt();await deferred.us
 $('installBtn').addEventListener('click',install);$('mobileInstall').addEventListener('click',install);
 window.addEventListener('appinstalled',()=>{notify('ติดตั้งแอปเรียบร้อยแล้ว');requestPersist()});
 async function start(){
-  clock();setInterval(clock,1000);
-  try{db=await openDB();await load();checkReminders()}catch(e){console.error(e);notify('ไม่สามารถเปิดฐานข้อมูลในเครื่องได้')}
+  clock();setInterval(clock,1000);setInterval(()=>checkDayRollover().catch(e=>console.error(e)),30000);
+  try{db=await openDB();await load();await removeExpiredCompleted();showTodayPopup();checkReminders()}catch(e){console.error(e);notify('ไม่สามารถเปิดฐานข้อมูลในเครื่องได้')}
   if('serviceWorker'in navigator&&location.protocol.startsWith('http'))try{await navigator.serviceWorker.register('./sw.js');navigator.serviceWorker.addEventListener('controllerchange',refreshStatus)}catch(e){console.error(e)}
   try{if(navigator.storage?.persist)await navigator.storage.persist()}catch{}
   refreshStatus();

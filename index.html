@@ -286,6 +286,19 @@
     </main>
   </div>
 
+  <section id="todayPopup" class="today-popup-backdrop" role="dialog" aria-modal="true" aria-labelledby="todayPopupHeading" hidden>
+    <div class="today-popup-card">
+      <button id="todayPopupClose" class="today-popup-close" type="button" aria-label="ปิด Pop-up">×</button>
+      <div class="today-popup-heading">
+        <span class="today-popup-eyebrow">DAILY SCHEDULE</span>
+        <h2 id="todayPopupHeading">รายการงานวันนี้</h2>
+        <p id="todayPopupDate"></p>
+        <strong id="todayPopupCount"></strong>
+      </div>
+      <div id="todayPopupList" class="today-popup-list"></div>
+    </div>
+  </section>
+
   <dialog id="editDialog" class="edit-dialog">
     <form id="editForm">
       <div class="dialog-heading">
