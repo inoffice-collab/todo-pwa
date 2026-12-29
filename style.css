@@ -1388,3 +1388,9 @@ footer {
 .image-field small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
 .task-image-link{display:block;width:max-content;max-width:100%;margin-top:12px}
 .task-reference-image{display:block;width:auto;max-width:min(100%,420px);max-height:360px;object-fit:contain;border:1px solid var(--line);border-radius:12px}
+
+/* Show attached photos directly in schedule items */
+.agenda-task .agenda-image-preview{grid-column:2;grid-row:2;justify-self:start;margin-top:10px}
+.agenda-task .agenda-image-preview .task-reference-image{max-width:min(100%,420px);max-height:300px}
+.agenda-task .agenda-task-extra{grid-row:3}
+@media(max-width:600px){.agenda-task .agenda-image-preview{grid-column:1/-1;grid-row:2}.agenda-task .agenda-task-extra{grid-row:3}.agenda-task .agenda-image-preview .task-reference-image{max-height:260px}}
