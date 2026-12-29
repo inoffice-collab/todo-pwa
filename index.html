@@ -105,6 +105,7 @@
                 <label class="cat-opt personal"><input type="radio" name="taskCategory" value="ส่วนตัว" checked><span><i></i>ส่วนตัว</span></label>
                 <label class="cat-opt work"><input type="radio" name="taskCategory" value="งาน"><span><i></i>งาน</span></label>
                 <label class="cat-opt other"><input type="radio" name="taskCategory" value="อื่น ๆ"><span><i></i>อื่น ๆ</span></label>
+                <label class="cat-opt appointment"><input type="radio" name="taskCategory" value="หมอนัด"><span><i></i>หมอนัด</span></label>
               </div>
             </div>
             <div class="form-block">
@@ -119,6 +120,7 @@
                   <span class="when-body"><small>เวลา</small><input id="taskTime" type="time"></span>
                 </label>
               </div>
+              <label class="field mt image-field"><span>รูปภาพอ้างอิง (ไม่บังคับ)</span><input id="taskImage" type="file" accept="image/*"><small>แนบรูปใบนัด ใบตรวจ หรือเอกสารอ้างอิงได้ 1 รูป</small></label>
               <div class="quick-dates" role="group" aria-label="เลือกวันที่เร็ว">
                 <button type="button" class="filter" data-qd="0">วันนี้</button>
                 <button type="button" class="filter" data-qd="1">พรุ่งนี้</button>
@@ -167,6 +169,7 @@
             <span><i class="legend-dot personal"></i> ส่วนตัว</span>
             <span><i class="legend-dot work"></i> งาน</span>
             <span><i class="legend-dot other"></i> อื่น ๆ</span>
+            <span><i class="legend-dot appointment"></i> หมอนัด</span>
           </div>
         </section>
 
@@ -223,6 +226,7 @@
                 <option value="ส่วนตัว">ส่วนตัว</option>
                 <option value="งาน">งาน</option>
                 <option value="อื่น ๆ">อื่น ๆ</option>
+                <option value="หมอนัด">หมอนัด</option>
               </select>
             </label>
           </div>
@@ -313,6 +317,7 @@
         <span>รายละเอียด</span>
         <textarea id="editDesc" rows="3" maxlength="1000"></textarea>
       </label>
+      <label class="field mt image-field"><span>รูปภาพอ้างอิง</span><input id="editImage" type="file" accept="image/*"><small id="editImageStatus">ยังไม่มีรูปภาพใหม่ที่เลือก</small><button id="removeEditImage" class="btn btn-secondary" type="button">ลบรูปภาพที่แนบไว้</button></label>
       <div class="form-row">
         <label class="field">
           <span>หมวดหมู่</span>
@@ -320,6 +325,7 @@
             <option>ส่วนตัว</option>
             <option>งาน</option>
             <option>อื่น ๆ</option>
+            <option>หมอนัด</option>
           </select>
         </label>
         <span></span>

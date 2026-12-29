@@ -1379,3 +1379,12 @@ footer {
 .today-popup-status{font-size:10px;color:var(--success);white-space:nowrap}
 .today-popup-item.is-completed .today-popup-title{text-decoration:line-through;color:var(--muted)}
 @media(max-width:480px){.today-popup-backdrop{padding:12px}.today-popup-card{padding:20px 15px;border-radius:16px;max-height:86vh}.today-popup-heading h2{font-size:19px}.today-popup-item{grid-template-columns:66px minmax(0,1fr);gap:7px;padding:10px}.today-popup-status{grid-column:2}}
+
+/* Appointment and image attachments */
+.cat-opt.appointment,.agenda-task.appointment{--c:#b477e8}
+.legend-dot.appointment{background:#b477e8}
+.agenda-category-indicator.appointment{background:#b477e8}
+.image-field input[type=file]{display:block;width:100%;padding:10px;border:1px dashed var(--line);border-radius:var(--radius-md);background:var(--bg-input);font-size:13px}
+.image-field small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.task-image-link{display:block;width:max-content;max-width:100%;margin-top:12px}
+.task-reference-image{display:block;width:auto;max-width:min(100%,420px);max-height:360px;object-fit:contain;border:1px solid var(--line);border-radius:12px}
